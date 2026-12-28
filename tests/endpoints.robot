@@ -40,3 +40,5 @@ Aguardar Respostas
 
 
 Get-ChildItem -Path target -Recurse -Include "monitor.js","EndpointWait.class" | Select-Object FullName
+
+Get-ChildItem -Recurse -Filter "monitor.js" | Select-Object FullName
