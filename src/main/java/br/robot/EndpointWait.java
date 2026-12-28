@@ -1,5 +1,6 @@
 package br.robot;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +28,13 @@ public final class EndpointWait {
         if (routes.length == 0) throw new IllegalArgumentException("Informe pelo menos um endpoint.");
         try (InputStream stream = EndpointWait.class.getResourceAsStream("/commons/monitor.js")) {
             if (stream == null) throw new IOException("commons/monitor.js ausente no classpath.");
-            String script = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int n;
+            while ((n = stream.read(buffer)) != -1) {
+                out.write(buffer, 0, n);
+            }
+            String script = new String(out.toByteArray(), StandardCharsets.UTF_8);
             return (String) driver.executeScript(script, Arrays.asList(routes));
         }
     }
