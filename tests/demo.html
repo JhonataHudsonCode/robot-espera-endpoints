@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Espera de endpoints</title>
+<h1>Espera de endpoints</h1>
+<p>Cliques <output id="contador">0</output></p>
+<button id="pesquisar">Pesquisar</button>
+<button id="salvar">Salvar</button>
+<button id="rejeitar">Rejeitar</button>
+<button id="executar">Executar cenário</button>
+<p id="resultado"></p>
+<script>
+const proto = XMLHttpRequest.prototype;
+const originals = [window.fetch, proto.open, proto.send];
+window.limpo = () => !window.__rfEsperaApi && window.fetch === originals[0] &&
+  proto.open === originals[1] && proto.send === originals[2];
+const xhr = path => {
+  const req = new XMLHttpRequest();
+  req.open('GET', path);
+  req.send();
+  return req;
+};
+const post = path => fetch(path,{method:'POST'});
+let tentativas = 0;
+const actions = {
+  pesquisar: async () => {
+    const response = await fetch('/api/clientes?filtro=oculto#lista');
+    document.querySelector('#resultado').textContent = await response.text();
+  },
+  salvar: () => {
+    post('/api/sinistro');
+    xhr('/api/documentos');
+    fetch('/api/segurado');
+  },
+  rejeitar: () => post('/api/sinistro?status=422'),
+  sequencia: async () => { await fetch('/b'); xhr('/a'); },
+  erro: () => fetch('/erro?status=500'),
+  parecido: () => { post('/item'); fetch('/itens'); },
+  parado: () => xhr('/lento'),
+  cancelar: () => xhr('/lento').abort(),
+  rede: () => fetch('/offline').catch(() => {}),
+  recarga: () => location.reload(),
+  nenhuma: () => {},
+  primeira: () => { fetch('/item?status=500'); fetch('/item'); },
+  repetir: () => fetch('/item?status=' + (++tentativas === 1 ? 500 : 200))
+};
+document.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  const count = document.querySelector('#contador');
+  count.textContent = Number(count.textContent) + 1;
+  actions[e.target.id === 'executar' ? window.cenario : e.target.id]();
+});
+</script>
+</html>
