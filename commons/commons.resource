@@ -52,6 +52,7 @@ Aguardar Respostas
     ${script_ler}=    Script Ler Monitor
     ${script_perf}=    Script Ler Performance    @{endpoints}
     ${usar_perf}=    Set Variable    ${FALSE}
+    ${ultima_leitura}=    Set Variable    ${EMPTY}
     FOR    ${_}    IN RANGE    1000000
         ${script_atual}=    Set Variable If    ${usar_perf}    ${script_perf}    ${script_ler}
         ${ok}    ${leitura}=    Run Keyword And Ignore Error    Execute Javascript    ${script_atual}
@@ -66,4 +67,8 @@ Aguardar Respostas
         END
         ${final}=    Proximo Passo    ${leitura}    ${inicio}    ${limite}
         Return From Keyword If    $final is not None    ${final}
+        IF    '''${leitura}''' != '''${ultima_leitura}'''
+            Log    ${leitura}    console=yes
+            ${ultima_leitura}=    Set Variable    ${leitura}
+        END
     END

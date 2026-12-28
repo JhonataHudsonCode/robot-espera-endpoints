@@ -2,9 +2,9 @@
 const routes = [];
 for (const spec of arguments[0]) {
   const match = typeof spec === 'string' &&
-    /^([a-z]+) ([^\\\s?#]+)(?: ([1-5]\d\d|\*))?$/i.exec(spec.trim());
+    /^([a-z]+) ([^\\\s?#]+)(?: ([1-5]\d\d|\*|ANY))?$/i.exec(spec.trim());
   if (!match || !/^(?:\/(?!\/)|https?:\/\/[^/])/i.test(match[2]))
-    throw Error('Endpoint inválido. Use MÉTODO /caminho [status|*].');
+    throw Error('Endpoint inválido. Use MÉTODO /caminho [status|ANY].');
   const method = match[1].toUpperCase();
   let url;
   try { url = new URL(match[2], document.baseURI); }
@@ -15,7 +15,7 @@ for (const spec of arguments[0]) {
   if (routes.some(r => r.method === method && r.path === path &&
       (!origin || !r.origin || r.origin === origin)))
     throw Error('Endpoint repetido ou ambíguo.');
-  const anyStatus = match[3] === '*';
+  const anyStatus = match[3] === '*' || String(match[3]).toUpperCase() === 'ANY';
   routes.push({method, path, origin, anyStatus, expected: anyStatus ? null : (Number(match[3]) || null),
     name: method + ' ' + (origin || '') + path, state: 'não iniciado'});
 }
