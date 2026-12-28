@@ -1,8 +1,7 @@
-.venv/
-__pycache__/
+target/
 results/
-*.pyc
+.idea/
+*.iml
 output.xml
 report.html
 log.html
-selenium-screenshot-*.png

@@ -1,23 +1,26 @@
 *** Settings ***
-Library    SeleniumLibrary
-Library    OperatingSystem
-Library    EndpointWait.py
+Library    br.robot.EndpointWait
 
 *** Variables ***
 ${TIMEOUT_ENDPOINTS}    30s
 
 *** Keywords ***
 Clicar E Aguardar Endpoints
-    [Documentation]    Um clique na sessão atual. Cada rota ocupa uma célula MÉTODO /caminho [status].
+    [Documentation]    Usa Get Webdriver e Click Element da biblioteca de automação da suíte.
     [Arguments]    ${locator}    @{endpoints}    ${timeout}=${TIMEOUT_ENDPOINTS}
-    ${limite}=    Validar Espera    ${timeout}    ${endpoints}
-    ${script}=    Get File    ${CURDIR}/monitor.js
-    TRY
-        ${nomes}=    Execute Javascript    ${script}    ARGUMENTS    ${endpoints}
-        Log    Aguardando endpoints (${timeout}) - ${nomes}    console=yes
-        Click Element    ${locator}
-        ${resultado}=    Aguardar Respostas    ${limite}
-        RETURN    ${resultado}
-    FINALLY
-        Run Keyword And Ignore Error    Execute Javascript    window.__rfEsperaApi?.encerrar();
-    END
+    Should Not Be Empty    ${endpoints}    Informe pelo menos um endpoint.
+    ${limite}=    Validar Espera    ${timeout}
+    ${driver}=    Get Webdriver
+    ${resultado}=    Monitorar Clique    ${driver}    ${locator}    ${limite}    @{endpoints}
+    [Return]    ${resultado}
+
+Monitorar Clique
+    [Arguments]    ${driver}    ${locator}    ${limite}    @{endpoints}
+    [Teardown]    Run Keyword And Ignore Error    Encerrar Monitor    ${driver}
+    ${nomes}=    Instalar Monitor    ${driver}    @{endpoints}
+    Log    Aguardando endpoints (${limite} ms) - ${nomes}    console=yes
+    Click Element    ${locator}
+    ${resultado}=    Aguardar Respostas    ${driver}    ${limite}
+    Log    ${resultado}    console=yes
+    Should Start With    ${resultado}    OK |    msg=${resultado}    values=False
+    [Return]    ${resultado}

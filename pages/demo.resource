@@ -14,7 +14,7 @@ Salvar Sinistro
     ...    GET /api/documentos
     ...    GET /api/segurado 200
     ...    timeout=45s
-    RETURN    ${resultado}
+    [Return]    ${resultado}
 
 Validar Rejeicao Do Cadastro
     Clicar E Aguardar Endpoints    ${BTN_REJEITAR}    POST /api/sinistro 422

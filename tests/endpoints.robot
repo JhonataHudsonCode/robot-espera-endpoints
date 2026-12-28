@@ -1,6 +1,6 @@
 *** Settings ***
 Resource          ../pages/demo.resource
-Library           LocalServer.py
+Library           br.robot.DemoBrowser
 Suite Setup       Abrir Ambiente
 Suite Teardown    Fechar Ambiente
 Test Setup        Go To    ${BASE}
@@ -89,20 +89,16 @@ Isolamento na mesma sessao
 Abrir Ambiente
     ${url}=    Iniciar Servidor Local
     Set Suite Variable    ${BASE}    ${url}
-    Register Keyword To Run On Failure    NONE
+
     Open Browser    ${BASE}    ${BROWSER}
 
 Fechar Ambiente
-    TRY
-        Close All Browsers
-    FINALLY
-        Parar Servidor Local
-    END
+    Fechar Demo
 
 Conferir Limpeza
-    ${ok}=    Execute Javascript    return window.limpo();
+    ${ok}=    Monitor Limpo
     Should Be True    ${ok}
 
 Cenario
     [Arguments]    ${nome}
-    Execute Javascript    window.cenario = arguments[0];    ARGUMENTS    ${nome}
+    Selecionar Cenario    ${nome}
