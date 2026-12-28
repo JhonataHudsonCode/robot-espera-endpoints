@@ -25,9 +25,11 @@ const proto = XMLHttpRequest.prototype;
 const open = proto.open, send = proto.send;
 const pending = new WeakMap();
 const listeners = new AbortController();
-let active = false;
-window.addEventListener('click', () => { active = true; },
-  {capture:true, once:true, signal:listeners.signal});
+let active = Boolean(arguments[1]);
+if (!active) {
+  window.addEventListener('click', () => { active = true; },
+    {capture:true, once:true, signal:listeners.signal});
+}
 
 function start(method, target) {
   if (!active) return;

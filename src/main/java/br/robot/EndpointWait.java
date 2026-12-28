@@ -26,6 +26,14 @@ public final class EndpointWait {
     }
 
     public String montarScriptMonitor(String... routes) throws IOException {
+        return montarScript(false, routes);
+    }
+
+    public String montarScriptMonitorImediato(String... routes) throws IOException {
+        return montarScript(true, routes);
+    }
+
+    private String montarScript(boolean immediate, String... routes) throws IOException {
         if (routes.length == 0) throw new IllegalArgumentException("Informe pelo menos um endpoint.");
         try (InputStream stream = abrirMonitor()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -35,7 +43,7 @@ public final class EndpointWait {
                 out.write(buffer, 0, n);
             }
             String script = new String(out.toByteArray(), StandardCharsets.UTF_8);
-            return "return (function() {\n" + script + "\n})(" + toJsArray(routes) + ");";
+            return "return (function() {\n" + script + "\n})(" + toJsArray(routes) + ", " + immediate + ");";
         }
     }
 

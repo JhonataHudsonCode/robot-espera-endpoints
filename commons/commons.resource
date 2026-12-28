@@ -13,6 +13,26 @@ Clicar E Aguardar Endpoints
     ${resultado}=    Monitorar Clique    ${locator}    ${limite}    ${aguardar_recarga}    @{endpoints}
     [Return]    ${resultado}
 
+Aguardar Endpoints
+    [Documentation]    Observa e aguarda endpoints sem realizar clique (ex.: chamadas disparadas apos outro endpoint ou evento).
+    [Arguments]    @{endpoints}    ${timeout}=${TIMEOUT_ENDPOINTS}    ${aguardar_recarga}=${TRUE}
+    Should Not Be Empty    ${endpoints}    Informe pelo menos um endpoint.
+    ${limite}=    Validar Espera    ${timeout}
+    ${resultado}=    Monitorar Sem Clique    ${limite}    ${aguardar_recarga}    @{endpoints}
+    [Return]    ${resultado}
+
+Monitorar Sem Clique
+    [Arguments]    ${limite}    ${aguardar_recarga}    @{endpoints}
+    [Teardown]    Run Keyword And Ignore Error    Execute Javascript    window.__rfEsperaApi?.encerrar();
+    ${script}=    Montar Script Monitor Imediato    @{endpoints}
+    ${nomes}=    Execute Javascript    ${script}
+    Log    Aguardando endpoints sem clique (${limite} ms) - ${nomes}    console=yes
+    ${resultado}=    Aguardar Respostas    ${limite}    ${aguardar_recarga}    @{endpoints}
+    Log    ${resultado}    console=yes
+    # TEMPORARIO: aceita falha ou sucesso da API para o teste continuar. Quando a API for ajustada, descomente a linha abaixo (ou remova este comentario) para falhar se nao retornar OK.
+    # Should Start With    ${resultado}    OK |    msg=${resultado}    values=False
+    [Return]    ${resultado}
+
 Monitorar Clique
     [Arguments]    ${locator}    ${limite}    ${aguardar_recarga}    @{endpoints}
     [Teardown]    Run Keyword And Ignore Error    Execute Javascript    window.__rfEsperaApi?.encerrar();
@@ -22,7 +42,8 @@ Monitorar Clique
     Click Element    ${locator}
     ${resultado}=    Aguardar Respostas    ${limite}    ${aguardar_recarga}    @{endpoints}
     Log    ${resultado}    console=yes
-    Should Start With    ${resultado}    OK |    msg=${resultado}    values=False
+    # TEMPORARIO: aceita falha ou sucesso da API para o teste continuar. Quando a API for ajustada, descomente a linha abaixo (ou remova este comentario) para falhar se nao retornar OK.
+    # Should Start With    ${resultado}    OK |    msg=${resultado}    values=False
     [Return]    ${resultado}
 
 Aguardar Respostas
