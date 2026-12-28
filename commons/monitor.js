@@ -2,9 +2,9 @@
 const routes = [];
 for (const spec of arguments[0]) {
   const match = typeof spec === 'string' &&
-    /^([a-z]+) ([^\\\s?#]+)(?: ([1-5]\d\d))?$/i.exec(spec.trim());
+    /^([a-z]+) ([^\\\s?#]+)(?: ([1-5]\d\d|\*))?$/i.exec(spec.trim());
   if (!match || !/^(?:\/(?!\/)|https?:\/\/[^/])/i.test(match[2]))
-    throw Error('Endpoint inválido. Use MÉTODO /caminho [status].');
+    throw Error('Endpoint inválido. Use MÉTODO /caminho [status|*].');
   const method = match[1].toUpperCase();
   let url;
   try { url = new URL(match[2], document.baseURI); }
@@ -15,7 +15,8 @@ for (const spec of arguments[0]) {
   if (routes.some(r => r.method === method && r.path === path &&
       (!origin || !r.origin || r.origin === origin)))
     throw Error('Endpoint repetido ou ambíguo.');
-  routes.push({method, path, origin, expected: Number(match[3]) || null,
+  const anyStatus = match[3] === '*';
+  routes.push({method, path, origin, anyStatus, expected: anyStatus ? null : (Number(match[3]) || null),
     name: method + ' ' + (origin || '') + path, state: 'não iniciado'});
 }
 
@@ -40,22 +41,27 @@ function start(method, target) {
   if (!route || route.started) return;
   route.started = true;
   route.state = 'em andamento';
-  return (status, reason) => {
+  return (status, reason, networkError) => {
     if (!active || route.done) return;
     route.done = true;
-    route.failed = route.expected ? status !== route.expected : !(status >= 200 && status < 300);
-    route.state = status ? 'HTTP ' + status : reason || 'sem status HTTP';
-    if (route.failed) route.state += ' (esperado ' + (route.expected || '2xx') + ')';
+    if (route.anyStatus) {
+      route.failed = Boolean(networkError);
+      route.state = status ? 'HTTP ' + status : reason || 'concluído (sem status)';
+    } else {
+      route.failed = route.expected ? status !== route.expected : !(status >= 200 && status < 300);
+      route.state = status ? 'HTTP ' + status : reason || 'sem status HTTP';
+      if (route.failed) route.state += ' (esperado ' + (route.expected || '2xx') + ')';
+    }
   };
 }
 
 function observedFetch(input, init) {
   const finish = start(init?.method ?? input?.method ?? 'GET', input?.url ?? input);
   if (!finish) return original.apply(this, arguments);
-  const failure = err => finish(0, err?.name === 'AbortError' ? 'cancelado' : 'falha de rede');
+  const failure = err => finish(0, err?.name === 'AbortError' ? 'cancelado' : 'falha de rede', true);
   try {
     const request = original.apply(this, arguments);
-    request.then(response => finish(response.status), failure);
+    request.then(response => finish(response.status, 'concluído (sem status)', false), failure);
     return request;
   } catch (error) {
     failure(error);
@@ -74,14 +80,21 @@ function observedSend() {
   const finish = info && start(...info);
   if (!finish) return send.apply(this, arguments);
   const complete = event => {
-    this.removeEventListener('loadend', complete);
+    this.removeEventListener('load', complete);
+    this.removeEventListener('error', complete);
     this.removeEventListener('abort', complete);
-    finish(this.status, event?.type === 'abort' ? 'cancelado' : 'falha de rede');
+    this.removeEventListener('loadend', complete);
+    const isErr = event?.type === 'abort' || event?.type === 'error';
+    if (event?.type === 'abort') finish(0, 'cancelado', true);
+    else if (event?.type === 'error') finish(0, 'falha de rede', true);
+    else finish(this.status, this.status ? '' : 'concluído (sem status)', isErr);
   };
-  this.addEventListener('loadend', complete, {signal:listeners.signal});
+  this.addEventListener('load', complete, {signal:listeners.signal});
+  this.addEventListener('error', complete, {signal:listeners.signal});
   this.addEventListener('abort', complete, {signal:listeners.signal});
+  this.addEventListener('loadend', complete, {signal:listeners.signal});
   try { return send.apply(this, arguments); }
-  catch (error) { complete(); throw error; }
+  catch (error) { finish(0, 'falha de rede', true); throw error; }
 }
 
 window.__rfEsperaApi = {
