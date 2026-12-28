@@ -24,6 +24,8 @@ public final class EndpointWait {
 
     public String montarScriptMonitor(String... routes) throws IOException {
         if (routes.length == 0) throw new IllegalArgumentException("Informe pelo menos um endpoint.");
+        System.out.println("[EndpointWait] Classpath raiz: " + EndpointWait.class.getResource("/"));
+        System.out.println("[EndpointWait] Resource monitor.js: " + EndpointWait.class.getResource("/commons/monitor.js"));
         try (InputStream stream = EndpointWait.class.getResourceAsStream("/commons/monitor.js")) {
             if (stream == null) throw new IOException("commons/monitor.js ausente no classpath.");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
