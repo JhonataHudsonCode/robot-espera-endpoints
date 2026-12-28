@@ -21,6 +21,12 @@ Aguardar Endpoints
     ${resultado}=    Monitorar Sem Clique    ${limite}    ${aguardar_recarga}    @{endpoints}
     [Return]    ${resultado}
 
+Garantir Contexto DOM
+    [Documentation]    Aguarda o carregamento completo do documento e garante o foco no DOM atual sem recarregar a página.
+    [Arguments]    ${timeout}=${TIMEOUT_ENDPOINTS}
+    Wait For Condition    return document.readyState === 'complete'    timeout=${timeout}
+    Execute Javascript    window.focus();
+
 Monitorar Sem Clique
     [Arguments]    ${limite}    ${aguardar_recarga}    @{endpoints}
     [Teardown]    Run Keyword And Ignore Error    Execute Javascript    window.__rfEsperaApi?.encerrar();
