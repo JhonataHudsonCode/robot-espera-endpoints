@@ -37,3 +37,6 @@ Aguardar Respostas
         ${final}=    Proximo Passo    ${leitura}    ${inicio}    ${limite}
         Return From Keyword If    $final is not None    ${final}
     END
+
+
+Get-ChildItem -Path target -Recurse -Include "monitor.js","EndpointWait.class" | Select-Object FullName
