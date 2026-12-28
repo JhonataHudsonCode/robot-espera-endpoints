@@ -21,7 +21,7 @@ public final class EndpointWait {
         double value = Double.parseDouble(m.group(1));
         double ms = value * ("ms".equals(m.group(2)) ? 1 : "m".equals(m.group(2)) ? 60000 : 1000);
         if (ms < 1 || ms > Long.MAX_VALUE / 1000000L)
-            throw new IllegalArgumentException("Timeout inválido.");
+            throw new IllegalArgumentException("Timeout inválido.")
         return Math.round(ms);
     }
 
