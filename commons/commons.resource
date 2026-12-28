@@ -6,21 +6,34 @@ ${TIMEOUT_ENDPOINTS}    30s
 
 *** Keywords ***
 Clicar E Aguardar Endpoints
-    [Documentation]    Usa Get Webdriver e Click Element da biblioteca de automação da suíte.
+    [Documentation]    Usa Execute Javascript e Click Element da biblioteca de automação da suíte.
     [Arguments]    ${locator}    @{endpoints}    ${timeout}=${TIMEOUT_ENDPOINTS}
     Should Not Be Empty    ${endpoints}    Informe pelo menos um endpoint.
     ${limite}=    Validar Espera    ${timeout}
-    ${driver}=    Get Webdriver
-    ${resultado}=    Monitorar Clique    ${driver}    ${locator}    ${limite}    @{endpoints}
+    ${resultado}=    Monitorar Clique    ${locator}    ${limite}    @{endpoints}
     [Return]    ${resultado}
 
 Monitorar Clique
-    [Arguments]    ${driver}    ${locator}    ${limite}    @{endpoints}
-    [Teardown]    Run Keyword And Ignore Error    Encerrar Monitor    ${driver}
-    ${nomes}=    Instalar Monitor    ${driver}    @{endpoints}
+    [Arguments]    ${locator}    ${limite}    @{endpoints}
+    [Teardown]    Run Keyword And Ignore Error    Execute Javascript    window.__rfEsperaApi?.encerrar();
+    ${script}=    Montar Script Monitor    @{endpoints}
+    ${nomes}=    Execute Javascript    ${script}
     Log    Aguardando endpoints (${limite} ms) - ${nomes}    console=yes
     Click Element    ${locator}
-    ${resultado}=    Aguardar Respostas    ${driver}    ${limite}
+    ${resultado}=    Aguardar Respostas    ${limite}
     Log    ${resultado}    console=yes
     Should Start With    ${resultado}    OK |    msg=${resultado}    values=False
     [Return]    ${resultado}
+
+Aguardar Respostas
+    [Arguments]    ${limite}
+    ${inicio}=    Agora Ms
+    ${script_ler}=    Script Ler Monitor
+    FOR    ${_}    IN RANGE    1000000
+        ${ok}    ${leitura}=    Run Keyword And Ignore Error    Execute Javascript    ${script_ler}
+        IF    '${ok}' == 'FAIL'
+            Return From Keyword    ERRO | Falha no WebDriver (${leitura})
+        END
+        ${final}=    Proximo Passo    ${leitura}    ${inicio}    ${limite}
+        Return From Keyword If    $final is not None    ${final}
+    END

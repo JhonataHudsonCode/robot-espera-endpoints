@@ -4,12 +4,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.openqa.selenium.JavascriptExecutor;
 
-/** Robot library. The caller owns the browser and performs the click. */
+/** Robot library. The caller owns the browser and executes JS via SeleniumLibrary. */
 public final class EndpointWait {
     private static final Pattern TIME = Pattern.compile("([0-9]+(?:[.][0-9]+)?)(ms|s|m)?");
     private static final String READ = "return window.__rfEsperaApi?.ler() || 'ERRO | Monitor perdido. Verifique a página ou frame.';";
@@ -24,7 +22,7 @@ public final class EndpointWait {
         return Math.round(ms);
     }
 
-    public String instalarMonitor(JavascriptExecutor driver, String... routes) throws IOException {
+    public String montarScriptMonitor(String... routes) throws IOException {
         if (routes.length == 0) throw new IllegalArgumentException("Informe pelo menos um endpoint.");
         try (InputStream stream = EndpointWait.class.getResourceAsStream("/commons/monitor.js")) {
             if (stream == null) throw new IOException("commons/monitor.js ausente no classpath.");
@@ -35,28 +33,35 @@ public final class EndpointWait {
                 out.write(buffer, 0, n);
             }
             String script = new String(out.toByteArray(), StandardCharsets.UTF_8);
-            return (String) driver.executeScript(script, Arrays.asList(routes));
+            return "return (function() {\n" + script + "\n})(" + toJsArray(routes) + ");";
         }
     }
 
-    public String aguardarRespostas(JavascriptExecutor driver, long milliseconds) throws InterruptedException {
-        long start = System.nanoTime();
-        while (true) {
-            String result;
-            try {
-                result = (String) driver.executeScript(READ);
-            } catch (RuntimeException e) {
-                return "ERRO | Falha no WebDriver (" + e.getClass().getSimpleName() + ")";
-            }
-            if (result == null) return "ERRO | Monitor perdido.";
-            if (!result.startsWith("AGUARDANDO | ")) return result;
-            long left = milliseconds - (System.nanoTime() - start) / 1000000;
-            if (left <= 0) return "Timeout | " + result.substring("AGUARDANDO | ".length());
-            Thread.sleep(Math.min(200, left));
-        }
+    public String scriptLerMonitor() {
+        return READ;
     }
 
-    public void encerrarMonitor(JavascriptExecutor driver) {
-        driver.executeScript("window.__rfEsperaApi?.encerrar();");
+    public long agoraMs() {
+        return System.nanoTime() / 1000000L;
+    }
+
+    public String proximoPasso(String result, long startMs, long timeoutMs) throws InterruptedException {
+        if (result == null) return "ERRO | Monitor perdido.";
+        if (!result.startsWith("AGUARDANDO | ")) return result;
+        long left = timeoutMs - (agoraMs() - startMs);
+        if (left <= 0) return "Timeout | " + result.substring("AGUARDANDO | ".length());
+        Thread.sleep(Math.min(200, left));
+        return null;
+    }
+
+    private static String toJsArray(String... routes) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < routes.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append('"')
+              .append(routes[i].replace("\\", "\\\\").replace("\"", "\\\""))
+              .append('"');
+        }
+        return sb.append(']').toString();
     }
 }

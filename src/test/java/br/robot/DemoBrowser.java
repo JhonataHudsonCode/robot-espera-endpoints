@@ -70,6 +70,7 @@ public final class DemoBrowser {
     }
 
     public RemoteWebDriver getWebdriver() { return driver; }
+    public Object executeJavascript(String script) { return driver.executeScript(script); }
     public void goTo(String url) { driver.get(url); }
     private By by(String locator) {
         if (!locator.startsWith("id=")) throw new IllegalArgumentException("Use id= na demonstração.");
