@@ -59,6 +59,43 @@ public final class EndpointWait {
         return READ;
     }
 
+    public String scriptLerPerformance(String... routes) {
+        return "return (function(specs) {\n"
+            + "  const entries = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('resource') : [];\n"
+            + "  const results = [];\n"
+            + "  let anyError = false;\n"
+            + "  let allDone = true;\n"
+            + "  for (const spec of specs) {\n"
+            + "    const m = /^([a-z]+) ([^\\\\\\s?#]+)(?: ([1-5]\\d\\d))?$/i.exec(String(spec).trim());\n"
+            + "    if (!m) { anyError = true; results.push(spec + ' -> inválido'); continue; }\n"
+            + "    const method = m[1].toUpperCase();\n"
+            + "    const url = new URL(m[2], document.baseURI);\n"
+            + "    const origin = m[2].startsWith('/') ? null : url.origin;\n"
+            + "    const path = url.pathname;\n"
+            + "    const expected = Number(m[3]) || null;\n"
+            + "    const name = method + ' ' + (origin || '') + path;\n"
+            + "    const hit = entries.find(e => {\n"
+            + "      if (e.initiatorType !== 'fetch' && e.initiatorType !== 'xmlhttprequest') return false;\n"
+            + "      try {\n"
+            + "        const u = new URL(e.name, document.baseURI);\n"
+            + "        return u.pathname === path && (!origin || u.origin === origin);\n"
+            + "      } catch { return false; }\n"
+            + "    });\n"
+            + "    if (!hit) { allDone = false; results.push(name + ' -> aguardando após recarga'); continue; }\n"
+            + "    const status = hit.responseStatus || 0;\n"
+            + "    if (status > 0) {\n"
+            + "      const failed = expected ? status !== expected : !(status >= 200 && status < 300);\n"
+            + "      if (failed) { anyError = true; results.push(name + ' -> HTTP ' + status + ' (esperado ' + (expected || '2xx') + ')'); }\n"
+            + "      else { results.push(name + ' -> HTTP ' + status); }\n"
+            + "    } else {\n"
+            + "      results.push(name + ' -> concluído');\n"
+            + "    }\n"
+            + "  }\n"
+            + "  const prefix = anyError ? 'ERRO' : (allDone ? 'OK' : 'AGUARDANDO');\n"
+            + "  return prefix + ' | ' + results.join(' | ');\n"
+            + "})(" + toJsArray(routes) + ");";
+    }
+
     public long agoraMs() {
         return System.nanoTime() / 1000000L;
     }
