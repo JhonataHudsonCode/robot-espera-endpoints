@@ -4,6 +4,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,10 +27,7 @@ public final class EndpointWait {
 
     public String montarScriptMonitor(String... routes) throws IOException {
         if (routes.length == 0) throw new IllegalArgumentException("Informe pelo menos um endpoint.");
-        System.out.println("[EndpointWait] Classpath raiz: " + EndpointWait.class.getResource("/"));
-        System.out.println("[EndpointWait] Resource monitor.js: " + EndpointWait.class.getResource("/commons/monitor.js"));
-        try (InputStream stream = EndpointWait.class.getResourceAsStream("/commons/monitor.js")) {
-            if (stream == null) throw new IOException("commons/monitor.js ausente no classpath.");
+        try (InputStream stream = abrirMonitor()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             int n;
@@ -37,6 +37,22 @@ public final class EndpointWait {
             String script = new String(out.toByteArray(), StandardCharsets.UTF_8);
             return "return (function() {\n" + script + "\n})(" + toJsArray(routes) + ");";
         }
+    }
+
+    private static InputStream abrirMonitor() throws IOException {
+        InputStream stream = EndpointWait.class.getResourceAsStream("/commons/monitor.js");
+        if (stream != null) return stream;
+        String[] candidatos = {
+            "resources/commons/monitor.js",
+            "src/main/resources/commons/monitor.js",
+            "src/test/resources/commons/monitor.js",
+            "commons/monitor.js"
+        };
+        for (String caminho : candidatos) {
+            Path p = Paths.get(caminho);
+            if (Files.isRegularFile(p)) return Files.newInputStream(p);
+        }
+        throw new IOException("commons/monitor.js ausente no classpath e em resources/commons/monitor.js.");
     }
 
     public String scriptLerMonitor() {
