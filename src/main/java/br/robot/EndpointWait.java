@@ -12,16 +12,18 @@ import java.util.regex.Pattern;
 
 /** Robot library. The caller owns the browser and executes JS via SeleniumLibrary. */
 public final class EndpointWait {
-    private static final Pattern TIME = Pattern.compile("([0-9]+(?:[.][0-9]+)?)(ms|s|m)?");
+    private static final Pattern TIME = Pattern.compile("([0-9]+(?:[.][0-9]+)?)\\s*(ms|s|m)?", Pattern.CASE_INSENSITIVE);
     private static final String READ = "return window.__rfEsperaApi?.ler() || 'ERRO | Monitor perdido. Verifique a página ou frame.';";
 
     public long validarEspera(String timeout) {
+        if (timeout == null) throw new IllegalArgumentException("Timeout inválido: [null]");
         Matcher m = TIME.matcher(timeout.trim());
-        if (!m.matches()) throw new IllegalArgumentException("Timeout inválido.");
+        if (!m.matches()) throw new IllegalArgumentException("Timeout inválido: [" + timeout + "]");
         double value = Double.parseDouble(m.group(1));
-        double ms = value * ("ms".equals(m.group(2)) ? 1 : "m".equals(m.group(2)) ? 60000 : 1000);
+        String unit = m.group(2) == null ? "s" : m.group(2).toLowerCase();
+        double ms = value * ("ms".equals(unit) ? 1 : "m".equals(unit) ? 60000 : 1000);
         if (ms < 1 || ms > Long.MAX_VALUE / 1000000L)
-            throw new IllegalArgumentException("Timeout inválido.")
+            throw new IllegalArgumentException("Timeout inválido: [" + timeout + "]");
         return Math.round(ms);
     }
 
