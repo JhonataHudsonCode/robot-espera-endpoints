@@ -72,4 +72,11 @@ Invoke-RestMethod `
     -Method Post `
     -Headers $headers `
     -ContentType "application/json" `
-    -Body $body
+
+
+-not [string]::IsNullOrWhiteSpace($token)
+
+Invoke-RestMethod `
+    -Uri "https://ai4devs.group.echonet/api/v1/models" `
+    -Headers $headers `
+    -Method Get
