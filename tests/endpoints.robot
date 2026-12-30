@@ -123,4 +123,11 @@ Get-Content "$env:USERPROFILE\.continue\logs\core.log" -Tail 20 -Wait
 
 [System.Net.WebRequest]::GetSystemWebProxy().GetProxy(
     [uri]"https://ai4devs.group.echonet"
-)
+
+
+$idea = (Get-Process idea64 | Select-Object -First 1).Path
+
+$env:HTTP_PROXY = "http://mcproxy2:8080"
+$env:HTTPS_PROXY = "http://mcproxy2:8080"
+
+Start-Process -FilePath $idea
