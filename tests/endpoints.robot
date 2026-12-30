@@ -119,3 +119,8 @@ $response.Content
 
 
 Get-Content "$env:USERPROFILE\.continue\logs\core.log" -Tail 20 -Wait
+
+
+[System.Net.WebRequest]::GetSystemWebProxy().GetProxy(
+    [uri]"https://ai4devs.group.echonet"
+)
