@@ -48,3 +48,28 @@ Get-ChildItem -Recurse -Filter "monitor.js" | Select-Object FullName
 Get-ChildItem "$env:USERPROFILE\.continue" -File |
     Select-String -Pattern "alwaysUseProxy|continue-proxy|model-proxy" |
     Select-Object Path, LineNumber
+
+
+    $secure = Read-Host "Informe sua API Key" -AsSecureString
+
+$token = [pscredential]::new("token", $secure).GetNetworkCredential().Password
+
+$headers = @{
+    Authorization = "Bearer $token"
+}
+
+$body = @{
+    model = "gemma-4-31b-it"
+    messages = @(
+        @{ role = "user"; content = "Ola" }
+    )
+    max_tokens = 50
+    stream = $false
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod `
+    -Uri "https://ai4devs.group.echonet/api/v1/chat/completions" `
+    -Method Post `
+    -Headers $headers `
+    -ContentType "application/json" `
+    -Body $body
