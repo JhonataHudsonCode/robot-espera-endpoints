@@ -80,3 +80,18 @@ Invoke-RestMethod `
     -Uri "https://ai4devs.group.echonet/api/v1/models" `
     -Headers $headers `
     -Method Get
+
+
+$body = @{
+    model = "gemma-4-31b-it"
+    messages = @(
+        @{ role = "user"; content = "Hello" }
+    )
+} | ConvertTo-Json -Depth 10
+
+Invoke-RestMethod `
+    -Uri "https://ai4devs.group.echonet/api/v1/chat/completions" `
+    -Headers $headers `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body
