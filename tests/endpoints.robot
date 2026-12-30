@@ -95,3 +95,23 @@ Invoke-RestMethod `
     -Method Post `
     -ContentType "application/json" `
     -Body $body
+
+$body = @{
+    model = "gemma-4-31b-it"
+    messages = @(
+        @{ role = "user"; content = "Hello" }
+    )
+    stream = $true
+    max_tokens = 50
+} | ConvertTo-Json -Depth 5
+
+$response = Invoke-WebRequest `
+    -Uri "https://ai4devs.group.echonet/api/v1/chat/completions" `
+    -Method Post `
+    -Headers $headers `
+    -ContentType "application/json" `
+    -Body $body `
+    -UseBasicParsing `
+    -TimeoutSec 45
+
+$response.Content
