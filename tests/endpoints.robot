@@ -115,3 +115,7 @@ $response = Invoke-WebRequest `
     -TimeoutSec 45
 
 $response.Content
+
+
+
+Get-Content "$env:USERPROFILE\.continue\logs\core.log" -Tail 20 -Wait
